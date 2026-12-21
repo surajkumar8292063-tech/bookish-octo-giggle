@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>टिक-टैक-टो गेम</title>
+<style>
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#667eea,#764ba2);padding:16px;color:#222}
+  .card{background:#fff;border-radius:24px;padding:24px;width:min(420px,100%);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  h1{margin:0 0 6px;font-size:32px}
+  p{margin:6px 0;color:#555}
+  .score{display:flex;justify-content:space-around;background:#f3f4ff;border-radius:16px;padding:12px;margin:16px 0;font-weight:700}
+  .score span{display:block;font-size:24px}
+  #status{font-size:20px;font-weight:800;min-height:28px;margin:10px 0}
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .cell{aspect-ratio:1;border:0;border-radius:18px;background:#eef0ff;font-size:52px;font-weight:900;cursor:pointer;transition:.15s}
+  .cell:hover{background:#dde2ff;transform:scale(1.03)}
+  .cell.x{color:#2563eb}.cell.o{color:#e11d48}
+  .cell.win{background:#bbf7d0}
+  button.main{background:#667eea;color:#fff;border:0;padding:14px 22px;border-radius:999px;font-size:17px;font-weight:800;cursor:pointer;width:100%}
+  button.main:active{transform:scale(.98)}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>❌⭕ टिक-टैक-टो</h1>
+  <p>तुम <b>X</b> हो, कंप्यूटर <b>O</b> है। पहले 3 एक लाइन में बनाओ!</p>
+  <div class="score">
+    <div>तुम<span id="sx">0</span></div>
+    <div>ड्रॉ<span id="sd">0</span></div>
+    <div>कंप्यूटर<span id="so">0</span></div>
+  </div>
+  <div id="status">तुम्हारी बारी है!</div>
+  <div class="board" id="board"></div>
+  <button class="main" onclick="resetGame()">🔄 नया गेम शुरू करो</button>
+</div>
+<script>
+let board=Array(9).fill(''), over=false, scores={x:0,o:0,d:0};
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const boardEl=document.getElementById('board'), statusEl=document.getElementById('status');
+function draw(winLine=[]){
+  boardEl.innerHTML='';
+  board.forEach((v,i)=>{
+    const b=document.createElement('button');
+    b.className='cell '+v.toLowerCase()+(winLine.includes(i)?' win':'');
+    b.textContent=v;
+    b.onclick=()=>play(i);
+    boardEl.appendChild(b);
+  });
+  document.getElementById('sx').textContent=scores.x;
+  document.getElementById('so').textContent=scores.o;
+  document.getElementById('sd').textContent=scores.d;
+}
+function winner(){
+  for(const w of wins){
+    const [a,b,c]=w;
+    if(board[a] && board[a]===board[b] && board[a]===board[c]) return {player:board[a],line:w};
+  }
+  if(board.every(Boolean)) return {player:'D',line:[]};
+  return null;
+}
+function finish(result){
+  over=true;
+  if(result.player==='X'){scores.x++;statusEl.textContent='🎉 तुम जीत गए!';}
+  else if(result.player==='O'){scores.o++;statusEl.textContent='🤖 कंप्यूटर जीत गया!';}
+  else{scores.d++;statusEl.textContent='🤝 ड्रॉ हो गया!';}
+  draw(result.line);
+}
+function bestMove(){
+  // जीतने की कोशिश, फिर रोकना, फिर बीच, फिर कोना
+  const empty=board.map((v,i)=>v?'':i).filter(v=>v!=='');
+  for(const p of ['O','X']){
+    for(const i of empty){
+      board[i]=p;
+      const w=winner();
+      board[i]='';
+      if(w && w.player===p) return i;
+    }
+  }
+  if(board[4]==='') return 4;
+  const corners=[0,2,6,8].filter(i=>board[i]==='');
+  if(corners.length) return corners[Math.floor(Math.random()*corners.length)];
+  return empty[Math.floor(Math.random()*empty.length)];
+}
+function play(i){
+  if(over || board[i]) return;
+  board[i]='X';
+  let r=winner();
+  if(r) return finish(r);
+  draw();
+  statusEl.textContent='कंप्यूटर सोच रहा है...';
+  setTimeout(()=>{
+    board[bestMove()]='O';
+    r=winner();
+    if(r) return finish(r);
+    statusEl.textContent='तुम्हारी बारी है!';
+    draw();
+  },450);
+}
+function resetGame(){
+  board=Array(9).fill(''); over=false;
+  statusEl.textContent='तुम्हारी बारी है!';
+  draw();
+}
+draw();
+</script>
+</body>
+</html>
